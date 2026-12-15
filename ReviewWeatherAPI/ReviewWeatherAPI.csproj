@@ -17,4 +17,9 @@
     <Folder Include="Controllers\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\ReviewWeather.Application\ReviewWeather.Application.csproj" />
+    <ProjectReference Include="..\ReviewWeather.Infrastructure\ReviewWeather.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>

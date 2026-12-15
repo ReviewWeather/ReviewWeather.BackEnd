@@ -4,7 +4,6 @@ namespace ReviewWeather.Domain.Entities
 {
     public class SyncRun
     {
-        // Our own auto-incremented key, not a GitHub ID.
         public int Id { get; set; }
 
         public DateTimeOffset StartedAt { get; set; }
