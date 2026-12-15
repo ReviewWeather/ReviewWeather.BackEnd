@@ -1,0 +1,33 @@
+services:
+  api:
+    build:
+      context: .                              # solution root: the Dockerfile COPYs paths relative to it
+      dockerfile: ReviewWeatherAPI/Dockerfile
+    ports:
+      - "8080:8080"                           # host:container
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development     # enables Swagger / OpenAPI endpoints
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__defaultConnection: "Host=db;Port=5432;Database=reviewweather;Username=postgres;Password=dev"
+    depends_on:
+      db:
+        condition: service_healthy            # wait until Postgres accepts connections
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev                  # local dev only
+      POSTGRES_DB: reviewweather
+    ports:
+      - "5432:5432"                           # lets dotnet ef / pgAdmin on the host connect
+    volumes:
+      - pgdata:/var/lib/postgresql/data       # persist data across container restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d reviewweather"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

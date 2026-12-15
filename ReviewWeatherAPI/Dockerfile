@@ -12,7 +12,10 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["ReviewWeatherAPI/ReviewWeatherAPI.csproj","ReviewWeatherAPI/"]
+COPY ["ReviewWeatherAPI/ReviewWeatherAPI.csproj", "ReviewWeatherAPI/"]
+COPY ["ReviewWeather.Application/ReviewWeather.Application.csproj", "ReviewWeather.Application/"]
+COPY ["ReviewWeather.Infrastructure/ReviewWeather.Infrastructure.csproj", "ReviewWeather.Infrastructure/"]
+COPY ["ReviewWeather.Domain/ReviewWeather.Domain.csproj", "ReviewWeather.Domain/"]
 RUN dotnet restore "./ReviewWeatherAPI/ReviewWeatherAPI.csproj"
 COPY . .
 WORKDIR "/src/ReviewWeatherAPI"
