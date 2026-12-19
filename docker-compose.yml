@@ -9,6 +9,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development     # enables Swagger / OpenAPI endpoints
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__defaultConnection: "Host=db;Port=5432;Database=reviewweather;Username=postgres;Password=dev"
+      Github_Token: ${GITHUB_TOKEN}
     depends_on:
       db:
         condition: service_healthy            # wait until Postgres accepts connections
