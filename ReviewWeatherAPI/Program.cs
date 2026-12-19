@@ -7,11 +7,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-builder.Services.AddDbContext<ReviewWeatherDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("defaultConnection")));
-
 var app = builder.Build();
 
+builder.Services.AddInfrastructure(app.Configuration);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
