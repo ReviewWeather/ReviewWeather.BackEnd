@@ -3,12 +3,8 @@ using ReviewWeather.Domain.Entities;
 
 namespace ReviewWeather.Infrastructure
 {
-    public class ReviewWeatherDbContext : DbContext
+    public class ReviewWeatherDbContext(DbContextOptions<ReviewWeatherDbContext> options) : DbContext(options)
     {
-        public ReviewWeatherDbContext(DbContextOptions<ReviewWeatherDbContext> options) 
-            : base(options)
-        {
-        }
         public DbSet<User> Users { get; set; }
         public DbSet<PullRequest> PullRequests { get; set; }
         public DbSet<Repository> Repositories { get; set; }

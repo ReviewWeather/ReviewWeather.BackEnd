@@ -1,32 +1,25 @@
 using Octokit;
-using ReviewWeather.Application.DTOs;
+using ReviewWeather.Application.DTOs;       
 using ReviewWeather.Application.Interfaces;
 using ReviewWeather.Domain.Enums;
 
 namespace ReviewWeather.Infrastructure.GitHubAPI;
 
-public class OctokitGitHubGateway : IGitHubGateway
+public class OctokitGitHubGateway(IGitHubClient github) : IGitHubGateway
 {
-    private readonly IGitHubClient _github;
-
-    public OctokitGitHubGateway(IGitHubClient github)
-    {
-        _github = github;
-    }
-
     public async Task<IReadOnlyList<GitHubPullRequestDto>> GetPullRequestsAsync(string owner, string repo)
     {
         var request = new PullRequestRequest { State = ItemStateFilter.All };
 
-        var pullRequests = await _github.PullRequest.GetAllForRepository(owner, repo, request);
+        var pullRequests = await github.PullRequest.GetAllForRepository(owner, repo, request);
 
         return pullRequests
             .Select(pr => new GitHubPullRequestDto(
                 Id: pr.Id,
                 Number: pr.Number,
                 Title: pr.Title,
-                Author: MapUser(pr.User),
-                State: MapState(pr.State.Value),
+                Author: GithubOctokitMappings.MapUser(pr.User),
+                State: GithubOctokitMappings.MapState(pr.State.Value),
                 IsDraft: pr.Draft,
                 CreatedAt: pr.CreatedAt,
                 UpdatedAt: pr.UpdatedAt,
@@ -35,20 +28,29 @@ public class OctokitGitHubGateway : IGitHubGateway
             .ToList();
     }
 
-    private static GitHubUserDto MapUser(User user) =>
-        new(Id: user.Id, Login: user.Login, Type: MapUserType(user.Type));
-
-    private static PullRequestState MapState(ItemState state) => state switch
+    public async Task<IReadOnlyList<GitHubReviewDto>> GetPullRequestReviewAsync(string owner, string repo, int number)
     {
-        ItemState.Open => PullRequestState.Open,
-        ItemState.Closed => PullRequestState.Closed,
-        _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown PR state")
-    };
+        var reviews = await github.PullRequest.Review.GetAll(owner,repo,number);
 
-    private static UserType MapUserType(AccountType? type) => type switch
+        return reviews
+            .Select(r => new GitHubReviewDto(
+                Id: r.Id,
+                Reviewer: GithubOctokitMappings.MapUser(r.User),
+                State: GithubOctokitMappings.MapReviewState(r.State.Value),
+                SubmittedAt: r.SubmittedAt
+            )).ToList();
+    }
+
+    public async Task<GitHubRepositoryDto> GetRepositoryAsync(string owner, string repo)
     {
-        AccountType.Bot => UserType.Bot,
-        AccountType.Organization => UserType.Organization,
-        _ => UserType.User
-    };
+        var repository = await github.Repository.Get(owner, repo);
+
+        return new GitHubRepositoryDto
+        {
+            Id = repository.Id,
+            Name = repository.Name,
+            Owner = repository.Owner.Name,
+            IsTracked = true
+        };
+    }
 }

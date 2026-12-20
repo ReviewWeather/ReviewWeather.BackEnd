@@ -19,12 +19,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
+    <ProjectReference Include="..\ReviewWeather.Application\ReviewWeather.Application.csproj" />
+    <ProjectReference Include="..\ReviewWeather.Infrastructure\ReviewWeather.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ReviewWeather.Application\ReviewWeather.Application.csproj" />
-    <ProjectReference Include="..\ReviewWeather.Infrastructure\ReviewWeather.Infrastructure.csproj" />
+    <Folder Include="Controllers\" />
   </ItemGroup>
 
 </Project>
