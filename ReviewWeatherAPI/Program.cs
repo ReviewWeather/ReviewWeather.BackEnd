@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ReviewWeather.Application;
 using ReviewWeather.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,14 +9,12 @@ builder.Services.AddControllers()
     .AddJsonOptions(o =>
         o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
+
 builder.Services.AddInfrastructure(builder.Configuration);
-
-
+builder.Services.AddApplication(builder.Configuration);
 
 var app = builder.Build();
 
-
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

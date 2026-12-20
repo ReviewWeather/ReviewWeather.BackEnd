@@ -1,7 +1,6 @@
 using Octokit;
-using ReviewWeather.Application.DTOs;       
+using ReviewWeather.Application.DTOs;
 using ReviewWeather.Application.Interfaces;
-using ReviewWeather.Domain.Enums;
 
 namespace ReviewWeather.Infrastructure.GitHubAPI;
 
@@ -30,7 +29,7 @@ public class OctokitGitHubGateway(IGitHubClient github) : IGitHubGateway
 
     public async Task<IReadOnlyList<GitHubReviewDto>> GetPullRequestReviewAsync(string owner, string repo, int number)
     {
-        var reviews = await github.PullRequest.Review.GetAll(owner,repo,number);
+        var reviews = await github.PullRequest.Review.GetAll(owner, repo, number);
 
         return reviews
             .Select(r => new GitHubReviewDto(
@@ -41,16 +40,22 @@ public class OctokitGitHubGateway(IGitHubClient github) : IGitHubGateway
             )).ToList();
     }
 
-    public async Task<GitHubRepositoryDto> GetRepositoryAsync(string owner, string repo)
+    public async Task<GitHubRepositoryDto?> GetRepositoryAsync(string owner, string repo)
     {
-        var repository = await github.Repository.Get(owner, repo);
-
-        return new GitHubRepositoryDto
+        try
         {
-            Id = repository.Id,
-            Name = repository.Name,
-            Owner = repository.Owner.Name,
-            IsTracked = true
-        };
+            var repository = await github.Repository.Get(owner, repo);
+
+            return new GitHubRepositoryDto
+            {
+                Id = repository.Id,
+                Name = repository.Name,
+                Owner = repository.Owner.Login,
+            };
+        }
+        catch (NotFoundException)
+        {
+            return null;
+        }
     }
 }
