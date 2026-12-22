@@ -12,6 +12,7 @@ namespace ReviewWeather.Application
             IConfiguration config)
         {
             services.AddScoped<IRepositoryService, RepositoryService>();
+            services.AddScoped<ISyncService, SyncService>();
             return services;
         }
     }

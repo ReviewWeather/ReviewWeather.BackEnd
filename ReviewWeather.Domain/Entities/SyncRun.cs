@@ -5,6 +5,8 @@ namespace ReviewWeather.Domain.Entities
     public class SyncRun
     {
         public int Id { get; set; }
+        public long RepositoryId { get; set; }
+        public Repository Repository { get; set; } = null!;
 
         public DateTimeOffset StartedAt { get; set; }
 

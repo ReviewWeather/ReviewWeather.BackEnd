@@ -8,9 +8,10 @@ namespace ReviewWeatherAPI.Controllers
 {
     [ApiController]
     [Route("api/repositories")]
-    public class RepositoryController(IRepositoryService repositoryService) : ControllerBase
+    public class RepositoryController(IRepositoryService repositoryService, ISyncService syncService) : ControllerBase
     {
         private readonly IRepositoryService repositoryService = repositoryService;
+        private readonly ISyncService syncService = syncService;
 
         [HttpPost("add")]
         [ProducesResponseType<RepositoryDto>(StatusCodes.Status201Created)]
@@ -53,12 +54,28 @@ namespace ReviewWeatherAPI.Controllers
         }
         [HttpGet]
         [ProducesResponseType<IReadOnlyList<RepositoryDto>>(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public IActionResult GetAll()
         {
             var repositories = repositoryService.GetAllAsync();
 
-            return repositories.Count == 0 ? NoContent() : Ok(repositories);
+            return Ok(repositories);
+        }
+
+        [HttpPost("{id:long}")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> Sync(long id)
+        {
+           var result = await syncService.SyncRepositoryAsync(id);
+
+           return result.Status switch
+           {
+               SyncStatus.Completed => Ok(result),
+               SyncStatus.RepositoryNotFound =>
+                   Problem(
+                       statusCode: StatusCodes.Status404NotFound,
+                       title: "Repository is not in the database."),
+               _ => throw new InvalidOperationException($"Unhandled status {result.Status}")
+           };
         }
     }
 }

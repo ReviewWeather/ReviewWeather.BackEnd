@@ -1,6 +1,7 @@
 using Octokit;
 using ReviewWeather.Application.DTOs;
 using ReviewWeather.Application.Interfaces;
+using ReviewWeather.Domain.Enums;
 
 namespace ReviewWeather.Infrastructure.GitHubAPI;
 
@@ -18,7 +19,9 @@ public class OctokitGitHubGateway(IGitHubClient github) : IGitHubGateway
                 Number: pr.Number,
                 Title: pr.Title,
                 Author: GithubOctokitMappings.MapUser(pr.User),
-                State: GithubOctokitMappings.MapState(pr.State.Value),
+                State: pr.MergedAt != null
+                    ? PullRequestState.Merged
+                    : GithubOctokitMappings.MapState(pr.State.Value),
                 IsDraft: pr.Draft,
                 CreatedAt: pr.CreatedAt,
                 UpdatedAt: pr.UpdatedAt,

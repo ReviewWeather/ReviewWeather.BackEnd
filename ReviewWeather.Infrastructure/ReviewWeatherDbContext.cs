@@ -46,6 +46,12 @@ namespace ReviewWeather.Infrastructure
                 .HasForeignKey(p => p.AuthorId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<SyncRun>()
+                .HasOne(s => s.Repository)
+                .WithMany(r => r.SyncRuns)
+                .HasForeignKey(s => s.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             modelBuilder.Entity<User>()
                 .Property(u => u.Id)
                 .ValueGeneratedNever();

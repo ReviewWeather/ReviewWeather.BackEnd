@@ -141,6 +141,9 @@ namespace ReviewWeather.Infrastructure.Migrations
                     b.Property<int>("PrsFetched")
                         .HasColumnType("integer");
 
+                    b.Property<long>("RepositoryId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -148,6 +151,8 @@ namespace ReviewWeather.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RepositoryId");
 
                     b.ToTable("SyncRuns");
                 });
@@ -213,6 +218,17 @@ namespace ReviewWeather.Infrastructure.Migrations
                     b.Navigation("Reviewer");
                 });
 
+            modelBuilder.Entity("ReviewWeather.Domain.Entities.SyncRun", b =>
+                {
+                    b.HasOne("ReviewWeather.Domain.Entities.Repository", "Repository")
+                        .WithMany("SyncRuns")
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Repository");
+                });
+
             modelBuilder.Entity("ReviewWeather.Domain.Entities.PullRequest", b =>
                 {
                     b.Navigation("Reviews");
@@ -221,6 +237,8 @@ namespace ReviewWeather.Infrastructure.Migrations
             modelBuilder.Entity("ReviewWeather.Domain.Entities.Repository", b =>
                 {
                     b.Navigation("PullRequests");
+
+                    b.Navigation("SyncRuns");
                 });
 
             modelBuilder.Entity("ReviewWeather.Domain.Entities.User", b =>

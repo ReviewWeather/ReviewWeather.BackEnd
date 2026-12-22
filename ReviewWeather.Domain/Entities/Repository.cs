@@ -13,5 +13,6 @@ namespace ReviewWeather.Domain.Entities
         public DateTimeOffset? LastSyncedAt { get; set; }
 
         public ICollection<PullRequest> PullRequests { get; set; } = [];
+        public ICollection<SyncRun> SyncRuns { get; set; } = [];
     }
 }
