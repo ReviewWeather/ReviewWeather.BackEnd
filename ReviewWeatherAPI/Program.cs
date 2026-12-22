@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using ReviewWeather.Application;
 using ReviewWeather.Infrastructure;
 using ReviewWeatherAPI.ExceptionHandling;
+using ReviewWeatherAPI.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,11 @@ builder.Services.AddApplication();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+
+if (app.Environment.IsProduction())
+{
+    app.UseMiddleware<SitePasswordMiddleware>();
+}
 
 if (app.Environment.IsDevelopment())
 {
