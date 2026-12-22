@@ -10,5 +10,7 @@ namespace ReviewWeather.Application.Interfaces
         Task<RepositoryDto?> GetByIdAsync(long id);
 
         IReadOnlyList<RepositoryDto> GetAllAsync();
+
+        Task<IReadOnlyList<PullRequestDto>?> GetPullRequestsAsync(long repositoryId);
     }
 }

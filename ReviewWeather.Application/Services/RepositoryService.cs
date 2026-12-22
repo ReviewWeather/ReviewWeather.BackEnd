@@ -1,4 +1,5 @@
-﻿using ReviewWeather.Application.DTOs;
+﻿using Microsoft.EntityFrameworkCore;
+using ReviewWeather.Application.DTOs;
 using ReviewWeather.Application.Interfaces;
 using ReviewWeather.Application.Results;
 using ReviewWeather.Domain.Entities;
@@ -61,6 +62,34 @@ namespace ReviewWeather.Application.Services
                 .Select(r => ToDto(r)).ToList();
 
             return repositories;
+        }
+
+        public async Task<IReadOnlyList<PullRequestDto>?> GetPullRequestsAsync(long repositoryId)
+        {
+            var repositoryExists = await repository.AllReadOnly<Repository>()
+                .AnyAsync(r => r.Id == repositoryId);
+
+            if (!repositoryExists)
+            {
+                return null;
+            }
+
+            return await repository.AllReadOnly<PullRequest>()
+                .Where(pr => pr.RepositoryId == repositoryId)
+                .OrderByDescending(pr => pr.CreatedAt)
+                .Select(pr => new PullRequestDto(
+                    pr.Id,
+                    pr.Number,
+                    pr.Title,
+                    pr.Author.Login,
+                    pr.State,
+                    pr.IsDraft,
+                    pr.CreatedAt,
+                    pr.UpdatedAt,
+                    pr.ReadyForReviewAt,
+                    pr.MergedAt,
+                    pr.ClosedAt))
+                .ToListAsync();
         }
 
         private static RepositoryDto ToDto(Repository repo) =>

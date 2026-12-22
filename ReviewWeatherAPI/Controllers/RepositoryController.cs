@@ -77,5 +77,15 @@ namespace ReviewWeatherAPI.Controllers
                _ => throw new InvalidOperationException($"Unhandled status {result.Status}")
            };
         }
+
+        [HttpGet("{id:long}/pull-requests")]
+        [ProducesResponseType<IReadOnlyList<PullRequestDto>>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetPullRequests(long id)
+        {
+            var pullRequests = await repositoryService.GetPullRequestsAsync(id);
+
+            return pullRequests == null ? NotFound() : Ok(pullRequests);
+        }
     }
 }
