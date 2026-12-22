@@ -58,4 +58,17 @@ public class OctokitGitHubGateway(IGitHubClient github) : IGitHubGateway
             return null;
         }
     }
+    // For future developments
+    public async Task<IReadOnlyList<GitHubRepositoryDto>> GetAllRepositories()
+    {
+        var repositories = await github.Repository.GetAllForCurrent();
+
+        return repositories
+            .Select(r => new GitHubRepositoryDto
+            {
+                Owner = r.Owner.Login,
+                Name = r.Name,
+                Id = r.Id
+            }).ToList();
+    }
 }

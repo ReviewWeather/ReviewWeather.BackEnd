@@ -55,6 +55,14 @@ namespace ReviewWeather.Application.Services
             return repo == null ? null : ToDto(repo);
         }
 
+        public IReadOnlyList<RepositoryDto> GetAllAsync()
+        {
+            var repositories =  repository.All<Repository>()
+                .Select(r => ToDto(r)).ToList();
+
+            return repositories;
+        }
+
         private static RepositoryDto ToDto(Repository repo) =>
             new(repo.Id, repo.Owner, repo.Name, repo.IsTracked, repo.LastSyncedAt);
     }

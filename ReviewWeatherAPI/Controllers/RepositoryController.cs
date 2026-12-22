@@ -51,7 +51,14 @@ namespace ReviewWeatherAPI.Controllers
 
             return repository == null ? NotFound() : Ok(repository);
         }
+        [HttpGet]
+        [ProducesResponseType<IReadOnlyList<RepositoryDto>>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        public IActionResult GetAll()
+        {
+            var repositories = repositoryService.GetAllAsync();
 
-       
+            return repositories.Count == 0 ? NoContent() : Ok(repositories);
+        }
     }
 }
