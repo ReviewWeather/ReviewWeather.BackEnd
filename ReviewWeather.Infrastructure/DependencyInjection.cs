@@ -14,23 +14,30 @@ namespace ReviewWeather.Infrastructure
             this IServiceCollection services,
             IConfiguration config)
         {
-            services.AddDbContext<ReviewWeatherDbContext>(options =>
-                options.UseNpgsql(config.GetConnectionString("defaultConnection")));
+            var connectionString = GetRequired(config, "ConnectionStrings:defaultConnection");
+            services.AddDbContext<ReviewWeatherDbContext>(options => options.UseNpgsql(connectionString));
 
             services.AddScoped<IRepository, EfRepository>();
 
-            var token = config["GitHub:Token"]
-                        ?? throw new InvalidOperationException("Github token is not configured");
-
-            GitHubClient github = new GitHubClient(new ProductHeaderValue("ReviewWeather"));
-            github.Credentials = new Credentials(token);
+            var github = new GitHubClient(new ProductHeaderValue("ReviewWeather"))
+            {
+                Credentials = new Credentials(GetRequired(config, "GitHub:Token"))
+            };
 
             services.AddSingleton<IGitHubClient>(github);
-
             services.AddScoped<IGitHubGateway, OctokitGitHubGateway>();
 
-           
             return services;
+        }
+
+        /// <summary>Stops the app at startup, with a clear message, when a setting is missing or empty.</summary>
+        private static string GetRequired(IConfiguration config, string key)
+        {
+            var value = config[key];
+
+            return string.IsNullOrWhiteSpace(value)
+                ? throw new InvalidOperationException($"The setting '{key}' is not configured.")
+                : value;
         }
     }
 }

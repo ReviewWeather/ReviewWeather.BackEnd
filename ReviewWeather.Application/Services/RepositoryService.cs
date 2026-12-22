@@ -8,9 +8,6 @@ namespace ReviewWeather.Application.Services
 {
     public class RepositoryService(IGitHubGateway gitHubGateway, IRepository repository) : IRepositoryService
     {
-        private readonly IGitHubGateway gitHubGateway = gitHubGateway;
-        private readonly IRepository repository = repository;
-
         public async Task<AddRepositoryResult> AddRepositoryAsync(string owner, string name)
         {
             var repoDto = await gitHubGateway.GetRepositoryAsync(owner, name);
@@ -56,12 +53,13 @@ namespace ReviewWeather.Application.Services
             return repo == null ? null : ToDto(repo);
         }
 
-        public IReadOnlyList<RepositoryDto> GetAllAsync()
+        public async Task<IReadOnlyList<RepositoryDto>> GetAllAsync()
         {
-            var repositories =  repository.All<Repository>()
-                .Select(r => ToDto(r)).ToList();
-
-            return repositories;
+            return await repository.AllReadOnly<Repository>()
+                .OrderBy(r => r.Owner)
+                .ThenBy(r => r.Name)
+                .Select(r => new RepositoryDto(r.Id, r.Owner, r.Name, r.IsTracked, r.LastSyncedAt))
+                .ToListAsync();
         }
 
         public async Task<IReadOnlyList<PullRequestDto>?> GetPullRequestsAsync(long repositoryId)

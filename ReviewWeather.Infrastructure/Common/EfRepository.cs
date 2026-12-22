@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Npgsql;
+using ReviewWeather.Application.Exceptions;
 using ReviewWeather.Application.Interfaces;
 
 namespace ReviewWeather.Infrastructure.Common
@@ -10,6 +12,7 @@ namespace ReviewWeather.Infrastructure.Common
         {
             return context.Set<T>();
         }
+
         public IQueryable<T> All<T>() where T : class
         {
             return DbSet<T>();
@@ -25,13 +28,23 @@ namespace ReviewWeather.Infrastructure.Common
         {
             await DbSet<T>().AddAsync(entity);
         }
+
         public async Task AddRangeAsync<T>(IEnumerable<T> entities) where T : class
         {
             await DbSet<T>().AddRangeAsync(entities);
         }
+
         public async Task SaveChangesAsync()
         {
-            await context.SaveChangesAsync();
+            try
+            {
+                await context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                throw new DataConflictException(ex);
+            }
         }
 
         public async Task<T?> GetByIdAsync<T>(object id) where T : class
@@ -41,9 +54,12 @@ namespace ReviewWeather.Infrastructure.Common
 
         public async Task DeleteAsync<T>(object id) where T : class
         {
-            T entity = await GetByIdAsync<T>(id);
+            var entity = await GetByIdAsync<T>(id);
 
-            Delete<T>(entity);
+            if (entity != null)
+            {
+                Delete(entity);
+            }
         }
 
         public void Delete<T>(T entity) where T : class
@@ -52,7 +68,7 @@ namespace ReviewWeather.Infrastructure.Common
 
             if (entry.State == EntityState.Detached)
             {
-                this.DbSet<T>().Attach(entity);
+                DbSet<T>().Attach(entity);
             }
 
             entry.State = EntityState.Deleted;

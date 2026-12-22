@@ -13,6 +13,7 @@
 **/*.jfm
 **/azds.yaml
 **/bin
+**/ReviewWeather.Tests
 **/charts
 **/docker-compose*
 **/Dockerfile*

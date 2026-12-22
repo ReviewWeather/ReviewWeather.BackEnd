@@ -13,7 +13,6 @@ namespace ReviewWeather.Infrastructure
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-
             modelBuilder.Entity<Review>()
                 .Property(r => r.Id)
                 .ValueGeneratedNever();
@@ -62,8 +61,10 @@ namespace ReviewWeather.Infrastructure
 
             modelBuilder.Entity<PullRequest>().HasIndex(pr => new { pr.RepositoryId, pr.Number }).IsUnique();
             modelBuilder.Entity<Repository>().HasIndex(r => new { r.Owner, r.Name }).IsUnique();
-            modelBuilder.Entity<User>().HasIndex(u => u.Login).IsUnique();
+
+            // Not unique: people can rename their account, and someone else can then take the old login.
+            // The ID is what identifies a user.
+            modelBuilder.Entity<User>().HasIndex(u => u.Login);
         }
-       
     }
 }

@@ -10,9 +10,6 @@ namespace ReviewWeatherAPI.Controllers
     [Route("api/repositories")]
     public class RepositoryController(IRepositoryService repositoryService, ISyncService syncService) : ControllerBase
     {
-        private readonly IRepositoryService repositoryService = repositoryService;
-        private readonly ISyncService syncService = syncService;
-
         [HttpPost("add")]
         [ProducesResponseType<RepositoryDto>(StatusCodes.Status201Created)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -52,30 +49,41 @@ namespace ReviewWeatherAPI.Controllers
 
             return repository == null ? NotFound() : Ok(repository);
         }
+
         [HttpGet]
         [ProducesResponseType<IReadOnlyList<RepositoryDto>>(StatusCodes.Status200OK)]
-        public IActionResult GetAll()
+        public async Task<IActionResult> GetAll()
         {
-            var repositories = repositoryService.GetAllAsync();
-
-            return Ok(repositories);
+            return Ok(await repositoryService.GetAllAsync());
         }
 
         [HttpPost("{id:long}")]
+        [ProducesResponseType<SyncResult>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
         public async Task<IActionResult> Sync(long id)
         {
-           var result = await syncService.SyncRepositoryAsync(id);
+            var result = await syncService.SyncRepositoryAsync(id);
 
-           return result.Status switch
-           {
-               SyncStatus.Completed => Ok(result),
-               SyncStatus.RepositoryNotFound =>
-                   Problem(
-                       statusCode: StatusCodes.Status404NotFound,
-                       title: "Repository is not in the database."),
-               _ => throw new InvalidOperationException($"Unhandled status {result.Status}")
-           };
+            return result.Status switch
+            {
+                SyncStatus.Completed => Ok(result),
+
+                SyncStatus.RepositoryNotFound =>
+                    Problem(
+                        statusCode: StatusCodes.Status404NotFound,
+                        title: "Repository is not in the database."),
+
+                SyncStatus.NotFoundOnGitHub =>
+                    Problem(
+                        statusCode: StatusCodes.Status404NotFound,
+                        title: "Repository not found on GitHub.",
+                        detail: "It was deleted, or the token can no longer access it."),
+
+                _ => throw new InvalidOperationException($"Unhandled status: {result.Status}")
+            };
         }
 
         [HttpGet("{id:long}/pull-requests")]

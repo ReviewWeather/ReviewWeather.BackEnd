@@ -1,9 +1,10 @@
-﻿namespace ReviewWeather.Application.Results;
+namespace ReviewWeather.Application.Results;
 
 public enum SyncStatus
 {
     Completed,
-    RepositoryNotFound
+    RepositoryNotFound,
+    NotFoundOnGitHub
 }
 
 public record SyncResult(SyncStatus Status, int PullRequestsSynced)
@@ -13,4 +14,7 @@ public record SyncResult(SyncStatus Status, int PullRequestsSynced)
 
     public static SyncResult RepositoryNotFound() =>
         new(SyncStatus.RepositoryNotFound, 0);
+
+    public static SyncResult NotFoundOnGitHub() =>
+        new(SyncStatus.NotFoundOnGitHub, 0);
 }

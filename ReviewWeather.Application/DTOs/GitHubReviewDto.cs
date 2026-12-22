@@ -4,7 +4,7 @@ namespace ReviewWeather.Application.DTOs;
 
 public record GitHubReviewDto(
     long Id,
-    GitHubUserDto? Reviewer,
+    GitHubUserDto Reviewer,
     ReviewState State,
     DateTimeOffset? SubmittedAt
 );

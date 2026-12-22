@@ -174,8 +174,7 @@ namespace ReviewWeather.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Login")
-                        .IsUnique();
+                    b.HasIndex("Login");
 
                     b.ToTable("Users");
                 });

@@ -2,5 +2,6 @@
   <Project Path="ReviewWeather.Application/ReviewWeather.Application.csproj" Id="0000b18b-5d95-4420-b3c9-d57fb421b1e1" />
   <Project Path="ReviewWeather.Domain/ReviewWeather.Domain.csproj" Id="28f2d279-8e84-41de-9f41-77c311a001f4" />
   <Project Path="ReviewWeather.Infrastructure/ReviewWeather.Infrastructure.csproj" Id="027fe0ec-7bc0-46db-ac4e-f64c981ed0c2" />
+  <Project Path="ReviewWeather.Tests/ReviewWeather.Tests.csproj" />
   <Project Path="ReviewWeatherAPI/ReviewWeatherAPI.csproj" />
 </Solution>
