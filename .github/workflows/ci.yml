@@ -1,9 +1,10 @@
-name: CI
+name: CI/CD
 
 on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:      # a "Run workflow" button, for when only the React app changed
 
 permissions:
   contents: read
@@ -21,3 +22,61 @@ jobs:
       - run: dotnet build ReviewWeather.slnx --configuration Release
 
       - run: dotnet test ReviewWeather.slnx --configuration Release --no-build
+
+  deploy:
+    needs: build-and-test                          # only if the tests passed
+    if: github.ref == 'refs/heads/master'          # never from a pull request
+    runs-on: ubuntu-latest
+    concurrency: deploy                            # one deploy at a time
+    permissions:
+      contents: read
+      packages: write                              # upload the image to ghcr.io
+      id-token: write                              # log in to Azure without a password
+    env:
+      IMAGE: ghcr.io/reviewweather/reviewweather:${{ github.sha }}
+    steps:
+      # 1. Get the code of both repositories.
+      - uses: actions/checkout@v7
+        with:
+          path: backend
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ReviewWeather/ReviewWeather.FrontEnd
+          path: frontend
+
+      # 2. Build the image and upload it.
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: docker build -f backend/Dockerfile.production --build-context frontend=frontend -t "$IMAGE" backend
+
+      - run: docker push "$IMAGE"
+
+      # 3. Update the database before the new version starts.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet tool install --global dotnet-ef --version 10.0.16
+
+      - run: dotnet restore ReviewWeatherAPI
+        working-directory: backend
+
+      - run: dotnet ef database update --project ReviewWeather.Infrastructure --startup-project ReviewWeatherAPI
+        working-directory: backend
+        env:
+          ConnectionStrings__defaultConnection: ${{ secrets.DATABASE_CONNECTION }}
+          GitHub__Token: not-used-here             # the app needs a value to start
+
+      # 4. Tell Azure to run the new image.
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - run: az containerapp update --resource-group reviewweather-rg --name reviewweather --image "$IMAGE" --output none
