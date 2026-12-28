@@ -10,6 +10,7 @@ namespace ReviewWeather.Application
         {
             services.AddScoped<IRepositoryService, RepositoryService>();
             services.AddScoped<ISyncService, SyncService>();
+            services.AddScoped<ISyncAllService, SyncAllService>();
 
             return services;
         }

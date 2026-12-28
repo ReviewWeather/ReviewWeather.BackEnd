@@ -64,6 +64,21 @@ public class ApiResponseTests
         Assert.Equal(expected, response.StatusCode);
     }
 
+    [Fact]
+    public async Task SyncAll_ReturnsHowManyWorkedAndFailed()
+    {
+        var expected = new SyncAllResult(Succeeded: 2, Failed: 1);
+        await using var api = CreateApi(() => throw new InvalidOperationException("The wrong endpoint was called."));
+        await using var apiWithSyncAll = api.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+                services.AddScoped<ISyncAllService>(_ => new FakeSyncAllService(expected))));
+
+        var response = await apiWithSyncAll.CreateClient().PostAsync("/api/repositories/sync", content: null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, await response.Content.ReadFromJsonAsync<SyncAllResult>());
+    }
+
     [Theory]
     [InlineData("", "app")]
     [InlineData("   ", "app")]
@@ -96,5 +111,10 @@ public class ApiResponseTests
     private class FakeSyncService(Func<SyncResult> sync) : ISyncService
     {
         public Task<SyncResult> SyncRepositoryAsync(long id) => Task.FromResult(sync());
+    }
+
+    private class FakeSyncAllService(SyncAllResult result) : ISyncAllService
+    {
+        public Task<SyncAllResult> SyncAllAsync() => Task.FromResult(result);
     }
 }

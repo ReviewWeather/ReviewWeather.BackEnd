@@ -64,6 +64,7 @@ The code follows **clean architecture**. The Application layer only knows interf
 | `GET` | `/api/repositories` | List the repositories |
 | `GET` | `/api/repositories/{id}` | Get one repository |
 | `POST` | `/api/repositories/{id}` | Sync its pull requests and reviews from GitHub |
+| `POST` | `/api/repositories/sync` | Sync every tracked repository |
 | `GET` | `/api/repositories/{id}/pull-requests` | List its pull requests |
 | `GET` | `/api/repositories/{id}/waiting-pull-requests` | List the ones nobody has reviewed yet, oldest first |
 
