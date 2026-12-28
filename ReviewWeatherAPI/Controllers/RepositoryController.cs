@@ -8,7 +8,10 @@ namespace ReviewWeatherAPI.Controllers
 {
     [ApiController]
     [Route("api/repositories")]
-    public class RepositoryController(IRepositoryService repositoryService, ISyncService syncService) : ControllerBase
+    public class RepositoryController(
+        IRepositoryService repositoryService,
+        ISyncService syncService,
+        ISyncAllService syncAllService) : ControllerBase
     {
         [HttpPost("add")]
         [ProducesResponseType<RepositoryDto>(StatusCodes.Status201Created)]
@@ -84,6 +87,13 @@ namespace ReviewWeatherAPI.Controllers
 
                 _ => throw new InvalidOperationException($"Unhandled status: {result.Status}")
             };
+        }
+
+        [HttpPost("sync")]
+        [ProducesResponseType<SyncAllResult>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> SyncAll()
+        {
+            return Ok(await syncAllService.SyncAllAsync());
         }
 
         [HttpGet("{id:long}/pull-requests")]
