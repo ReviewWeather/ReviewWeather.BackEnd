@@ -19,10 +19,11 @@ ReviewWeather collects the data that answers those questions. It measures **the 
 
 | Works today | Planned |
 |---|---|
-| Track any GitHub repository the token can read | List of pull requests that wait for a review |
-| Copy its pull requests and reviews with one click | Median time to first review and to merge, per week |
-| See every pull request and its state | How reviews are shared across the team |
-| Automatic deploy after every merge | Automatic daily sync, user accounts |
+| Track any GitHub repository the token can read | Median time to first review and to merge, per week |
+| Copy its pull requests and reviews with one click | How reviews are shared across the team |
+| See which pull requests wait for a review, and for how long | Automatic daily sync |
+| See every pull request and its state | User accounts |
+| Automatic deploy after every merge | |
 
 ## Tech stack
 
@@ -64,6 +65,7 @@ The code follows **clean architecture**. The Application layer only knows interf
 | `GET` | `/api/repositories/{id}` | Get one repository |
 | `POST` | `/api/repositories/{id}` | Sync its pull requests and reviews from GitHub |
 | `GET` | `/api/repositories/{id}/pull-requests` | List its pull requests |
+| `GET` | `/api/repositories/{id}/waiting-pull-requests` | List the ones nobody has reviewed yet, oldest first |
 
 ## Run it on your computer
 
