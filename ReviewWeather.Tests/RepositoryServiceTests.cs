@@ -114,6 +114,98 @@ public class RepositoryServiceTests(PostgresFixture postgres) : IClassFixture<Po
     }
 
     [Fact]
+    public async Task GetWaitingPullRequests_UnknownRepositoryIsNull_ButEmptyRepositoryIsAnEmptyList()
+    {
+        var database = await CreateDatabaseWithAsync(Repository(1, "team", "app"));
+
+        await using var context = database.CreateContext();
+        var service = CreateService(context);
+
+        Assert.Null(await service.GetWaitingPullRequestsAsync(999));
+        Assert.Empty((await service.GetWaitingPullRequestsAsync(1))!);
+    }
+
+    [Fact]
+    public async Task GetWaitingPullRequests_LeavesOutMergedAndClosedOnes()
+    {
+        var author = new User { Id = 10, Login = "author" };
+        var open = PullRequest(id: 100, repositoryId: 1, number: 1, author, CreatedAt);
+        var merged = PullRequest(id: 101, repositoryId: 1, number: 2, author, CreatedAt);
+        var closed = PullRequest(id: 102, repositoryId: 1, number: 3, author, CreatedAt);
+        merged.State = PullRequestState.Merged;
+        closed.State = PullRequestState.Closed;
+        var database = await CreateDatabaseWithAsync(Repository(1, "team", "app"), open, merged, closed);
+
+        await using var context = database.CreateContext();
+        var waiting = await CreateService(context).GetWaitingPullRequestsAsync(1);
+
+        Assert.Equal([100], waiting!.Select(pr => pr.Id));
+    }
+
+    [Fact]
+    public async Task GetWaitingPullRequests_LeavesOutDrafts()
+    {
+        var draft = PullRequest(id: 100, repositoryId: 1, number: 1, new User { Id = 10, Login = "author" }, CreatedAt);
+        draft.IsDraft = true;
+        var database = await CreateDatabaseWithAsync(Repository(1, "team", "app"), draft);
+
+        await using var context = database.CreateContext();
+
+        Assert.Empty((await CreateService(context).GetWaitingPullRequestsAsync(1))!);
+    }
+
+    [Theory]
+    [InlineData(null, true)]        // nobody reviewed it
+    [InlineData("colleague", false)]
+    [InlineData("author", true)]    // your own comments are not a review
+    [InlineData("bot", true)]       // a person still has to look at it
+    public async Task GetWaitingPullRequests_WaitsUntilAnotherPersonReviews(string? reviewer, bool expected)
+    {
+        var author = new User { Id = 10, Login = "author" };
+        var pullRequest = PullRequest(id: 100, repositoryId: 1, number: 1, author, CreatedAt);
+
+        if (reviewer != null)
+        {
+            pullRequest.Reviews.Add(new Review
+            {
+                Id = 500,
+                State = ReviewState.Commented,
+                SubmittedAt = CreatedAt.AddHours(1),
+                Reviewer = reviewer switch
+                {
+                    "author" => author,
+                    "bot" => new User { Id = 11, Login = "bot", Type = UserType.Bot },
+                    _ => new User { Id = 12, Login = reviewer }
+                }
+            });
+        }
+
+        var database = await CreateDatabaseWithAsync(Repository(1, "team", "app"), pullRequest);
+
+        await using var context = database.CreateContext();
+        var waiting = await CreateService(context).GetWaitingPullRequestsAsync(1);
+
+        Assert.Equal(expected, waiting!.Any());
+    }
+
+    [Fact]
+    public async Task GetWaitingPullRequests_ReturnsOnlyThatRepository_OldestFirst()
+    {
+        var author = new User { Id = 10, Login = "author" };
+        var database = await CreateDatabaseWithAsync(
+            Repository(1, "team", "app"),
+            Repository(2, "team", "other"),
+            PullRequest(id: 100, repositoryId: 1, number: 1, author, CreatedAt.AddDays(1)),
+            PullRequest(id: 101, repositoryId: 1, number: 2, author, CreatedAt),
+            PullRequest(id: 200, repositoryId: 2, number: 1, author, CreatedAt));
+
+        await using var context = database.CreateContext();
+        var waiting = await CreateService(context).GetWaitingPullRequestsAsync(1);
+
+        Assert.Equal([101, 100], waiting!.Select(pr => pr.Id));
+    }
+
+    [Fact]
     public async Task Save_WhenAnotherRequestSavedTheSameRow_ThrowsDataConflict()
     {
         var database = await postgres.CreateDatabaseAsync();

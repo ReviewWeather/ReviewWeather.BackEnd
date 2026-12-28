@@ -95,5 +95,14 @@ namespace ReviewWeatherAPI.Controllers
 
             return pullRequests == null ? NotFound() : Ok(pullRequests);
         }
+
+        [HttpGet("{id:long}/waiting-pull-requests")]
+        [ProducesResponseType<IReadOnlyList<PullRequestDto>>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetWaitingPullRequests(long id)
+        {
+            var waitingPRs = await repositoryService.GetWaitingPullRequestsAsync(id);
+            return waitingPRs == null ? NotFound() : Ok(waitingPRs);
+        }
     }
 }

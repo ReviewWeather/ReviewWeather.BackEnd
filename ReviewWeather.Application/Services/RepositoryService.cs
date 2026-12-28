@@ -3,6 +3,7 @@ using ReviewWeather.Application.DTOs;
 using ReviewWeather.Application.Interfaces;
 using ReviewWeather.Application.Results;
 using ReviewWeather.Domain.Entities;
+using ReviewWeather.Domain.Enums;
 
 namespace ReviewWeather.Application.Services
 {
@@ -88,6 +89,39 @@ namespace ReviewWeather.Application.Services
                     pr.MergedAt,
                     pr.ClosedAt))
                 .ToListAsync();
+        }
+
+        public async Task<IReadOnlyList<PullRequestDto>?> GetWaitingPullRequestsAsync(long repositoryId)
+        {
+            var repositoryExists = await repository.AllReadOnly<Repository>()
+                .AnyAsync(r => r.Id == repositoryId);
+
+            if (!repositoryExists)
+            {
+                return null;
+            }
+
+            var pullRequests = await repository.AllReadOnly<PullRequest>()
+                .Where(pr => !pr.IsDraft
+                             && pr.RepositoryId == repositoryId
+                             && pr.State == PullRequestState.Open
+                             && !pr.Reviews.Any(r => r.Reviewer != pr.Author && r.Reviewer.Type != UserType.Bot))
+                .OrderBy(pr => pr.CreatedAt)
+                .Select(pr => new PullRequestDto(
+                    pr.Id,
+                    pr.Number,
+                    pr.Title,
+                    pr.Author.Login,
+                    pr.State,
+                    pr.IsDraft,
+                    pr.CreatedAt,
+                    pr.UpdatedAt,
+                    pr.ReadyForReviewAt,
+                    pr.MergedAt,
+                    pr.ClosedAt))
+                .ToListAsync();
+
+            return pullRequests;
         }
 
         private static RepositoryDto ToDto(Repository repo) =>
