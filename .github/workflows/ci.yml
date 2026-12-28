@@ -79,4 +79,4 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - run: az containerapp update --resource-group reviewweather-rg --name reviewweather --image "$IMAGE" --output none
+      - run: az containerapp update --resource-group reviewweather-rg --name reviewweather-web --image "$IMAGE" --output none
